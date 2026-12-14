@@ -3,26 +3,39 @@ from typing import Annotated
 from mcp.server import MCPServer
 from pydantic import Field
 
-from ai_watch.arxiv import Paper, search_papers
+from ai_watch.arxiv import ArxivCategory, Paper, search_papers
 
-mcp = MCPServer("AI Watch", version="0.2.0")
+mcp = MCPServer("AI Watch", version="0.3.0")
 
 
 @mcp.tool()
 async def search_arxiv(
-    query: Annotated[
+    keywords: Annotated[
         str,
         Field(
+            min_length=1,
             description=(
-                "arXiv search query using field prefixes: ti (title), au (author), "
-                "abs (abstract), cat (category), all (all fields). "
-                "Examples: 'all:\"model context protocol\"', 'cat:cs.CL', 'au:hinton'."
-            )
+                "Plain keywords describing the topic, e.g. 'LLM agents' "
+                "or 'retrieval augmented generation'. No special syntax."
+            ),
         ),
     ],
+    category: Annotated[
+        ArxivCategory | None,
+        Field(
+            description=(
+                "Optional arXiv category to narrow the search: "
+                "cs.AI (artificial intelligence), cs.CL (natural language processing), "
+                "cs.LG (machine learning), cs.CV (computer vision), "
+                "cs.IR (information retrieval), cs.MA (multi-agent systems), "
+                "stat.ML (statistical machine learning)."
+            )
+        ),
+    ] = None,
     max_results: Annotated[
-        int, Field(ge=1, le=20, description="Maximum number of papers to return.")
+        int,
+        Field(ge=1, le=10, description="Number of papers to return. 5 is usually enough."),
     ] = 5,
 ) -> list[Paper]:
-    """Search arXiv for the most recent papers matching a query."""
-    return await search_papers(query, max_results)
+    """Search arXiv for the most recent papers about a topic."""
+    return await search_papers(keywords, category, max_results)

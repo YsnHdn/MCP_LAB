@@ -2,6 +2,7 @@
 
 import httpx
 import xml.etree.ElementTree as ET
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -11,6 +12,16 @@ NAMESPACES = {
     "atom": "http://www.w3.org/2005/Atom",
     "arxiv": "http://arxiv.org/schemas/atom",
 }
+
+ArxivCategory = Literal["cs.AI", "cs.CL", "cs.LG", "cs.CV", "cs.IR", "cs.MA", "stat.ML"]
+
+def build_query(keywords: str, category: str | None = None) -> str:
+    """Build an arXiv search query string."""
+    parts = [f"all:{word}" for word in keywords.split()]
+    if category:
+        parts.append(f"cat:{category}")
+    return " AND ".join(parts)
+
 
 async def fetch_arxiv_xml(query: str, max_results: int = 5) -> str:
     """Call the arXiv API and return the raw Atom XML response."""
@@ -65,7 +76,8 @@ def parse_papers(xml_text: str) -> list[Paper]:
     return papers
 
 
-async def search_papers(query: str, max_results: int = 5) -> list[Paper]:
+async def search_papers(keywords: str, category: ArxivCategory | None, max_results: int = 5) -> list[Paper]:
     """Search arXiv and return the matching papers."""
+    query = build_query(keywords, category)
     xml_text = await fetch_arxiv_xml(query, max_results)
     return parse_papers(xml_text)
